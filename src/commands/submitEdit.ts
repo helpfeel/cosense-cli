@@ -38,7 +38,8 @@ Usage:
   deleted:  true
 
 HTTPエラー:
-  HTTP 400  preview を生成した時と違う project の URL を渡している
+  HTTP 400  preview を生成した時と違う project の URL を渡している。 previewId は consume される。
+            previewEdit / previewDelete からやり直す必要がある
   HTTP 401  認証なし
   HTTP 403  権限不足（PAT利用時、projectのmemberでない 等）
   HTTP 404  preview が見つからない / 期限切れ (5分) / 既にconsume済み / 他userのpreview
@@ -51,7 +52,8 @@ HTTPエラー:
   HTTP 409 {"error":"DuplicateTitle"}
             preview→submit の間に他人が同名ページを作った (race condition)
 
-previewId は1回限り (consume-on-submit)。submit 後・5分 expire 後・consume 済みは HTTP 404。
+previewId は1回限り (consume-on-submit)。submit がエラーを返した時も、consume されている事がある。
+consume 済み・5分 expire 後は HTTP 404。
 `;
 
 interface SubmitResponse {

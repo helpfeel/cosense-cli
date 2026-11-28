@@ -15,7 +15,7 @@ Usage:
   <outputPath>  保存先ファイルパス。既存ファイルは上書きする。親ディレクトリは自動作成しない
 
 オプション:
-  --thumbnail             縮小版（thumbnail）を取得する。thumbnailが存在しないファイル（jpeg/png以外）は原本が返る
+  --thumbnail             縮小版（thumbnail）を取得する。jpeg/png以外のファイルにはthumbnailが無く、原本が返る。jpeg/pngでも、thumbnailが作られていないファイルは取得に失敗する。その時は --thumbnail を外して原本を取得する
   --project <projectUrl>  Service Account認証で取得する時に、ファイルが属するprojectのURLを指定する（例: https://scrapbox.io/example）。省略時はPersonal Access Tokenを使う
 
 出力（JSON）:

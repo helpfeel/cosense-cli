@@ -184,7 +184,7 @@ HTTPエラーの正確な意味は `cosense <command> --help` を確認する。
 
 ### submitEdit
 
-- HTTP 400: preview生成時と違う projectUrl で submit している。preview生成時と同じ projectUrl が分かるなら同じ previewId で `submitEdit` をやり直す。分からなければ `previewEdit` からやり直す
+- HTTP 400: preview生成時と違う projectUrl で submit している。この previewId はもう使えない。ユーザーが意図した編集先の projectUrl を確かめ、その projectUrl で `previewEdit` からやり直して `submitEdit` する
 - HTTP 404: previewId が使えない状態。再submitする前に `readPage` で意図した変更が既に反映されていないか確認する。未反映なら `previewEdit` からやり直す
 - HTTP 409 `DuplicateTitle`: 新規作成の preview 後に同名ページが作られている。 `readPage` で同名ページを確認し、ユーザー意図が「既存に追記」なのか「別タイトルで新規」なのか判断する
 

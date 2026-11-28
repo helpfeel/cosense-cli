@@ -65,6 +65,9 @@ HTTPエラー:
   HTTP 404  pageId に対応するpageが存在しない / pageId が不正な形式
   HTTP 409 {"error":"NotFastForward","latest":...}
             preview生成後にページが更新された。最新stateを再取得して ops を作り直す必要がある
+  HTTP 413  1回の編集が大きすぎる。Cosense APIに送るJSONの全体で、約100KBまで。text の他に、
+            挿入・置換・削除する行ごとに行のID等が加わるので、短い行が多い編集でも上限を超える。
+            編集を複数回に分ける
   HTTP 422  ops が不正/存在しないlineId/replace に多行textを渡した等
 `;
 

@@ -18,7 +18,7 @@ Usage:
 出力（JSON）:
   success  boolean  削除に成功したらtrue
 
-削除後、ファイルが所属するproject内でこのファイルを埋め込んでいるページの本文はサーバーが自動修正するため、クライアント側での本文修正は不要。
+削除後、ファイルが所属するproject内でこのファイルを埋め込んでいるページの本文はサーバーが自動修正するため、クライアント側での本文修正は不要。success が true でも、本文の修正が終わっているとは限らない。
 
 例:
   cosense deleteFile 'https://scrapbox.io/files/5f151efbacbb17001a58f120.pdf'
