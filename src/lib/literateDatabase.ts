@@ -15,7 +15,11 @@ export interface LiterateDatabaseSourcePage extends Page {
 
 interface Links1hopResponse {
   links1hop?: LiterateDatabaseSourcePage[];
-  pagination?: { total?: number; hasNext?: boolean };
+  pagination?: {
+    total?: number;
+    totalExceedsLimit?: boolean;
+    hasNext?: boolean;
+  };
 }
 
 export interface DefinitionPage {
@@ -126,7 +130,7 @@ export const renderLiterateDatabase = (
   }
   if (pagination?.hasNext) {
     parts.push(
-      `注意: 関連ページが多いため、全${pagination.total}件のうち取得できた${links1hop.length}件から表を構成しています`
+      `注意: 関連ページが多いため、全${pagination.total}件${pagination.totalExceedsLimit ? '以上' : ''}のうち取得できた${links1hop.length}件から表を構成しています`
     );
   }
   return parts.join('\n\n');

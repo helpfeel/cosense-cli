@@ -18,13 +18,13 @@ Usage:
   charsCount           number       links1hop のページの文字数の合計
   hasBackLinksOrIcons  boolean      被リンク・アイコン参照があるか
   kcsControlTagsLc     string[]     制御タグ
-  pagination           object       { perPage, total, hasNext, nextId }
+  pagination           object       { perPage, total, totalExceedsLimit, totalLimit, hasNext, nextId }
 
 各 Link の field:
   id, title, titleLc, image, descriptions?(冒頭数行),
   linksLc(リンク記法のtitleLc配列), linked(被リンク数), pageRank,
   infoboxDefinition, infoboxDisableLinks,
-  created, updated, accessed, lastAccessed? (string | null), charsCount,
+  created, updated, accessed, charsCount,
   user (作成者 User), lastUpdateUser (最終更新者 User | null), users (更新者リスト Array<User>),
   relation 'outgoing' | 'incoming' | 'bidirectional'
     outgoing      対象ページが参照しているページ（正リンク）
