@@ -4,6 +4,9 @@ import { parseProjectUrlStrict } from '../lib/parseUrl.ts';
 import { requestJson } from '../lib/request.ts';
 import { resolveCredential } from '../lib/settings.ts';
 
+// 数行だけの追記や手直しでは、既存ページを調べてリンクを検討する必要が薄いので、self-checkを出さない
+const SELF_CHECK_MIN_WRITTEN_LINES = 5;
+
 export const previewEditSummary =
   'ページ編集opsをdry-runしてpreviewIdを取得する';
 
@@ -53,9 +56,10 @@ stdinから受け取る入力形式（既存ページ編集モード, JSON）:
   では出力されない。
   変更行の頭には > (新規) または * (更新) のマーカーと末尾 # <lineId> が付く。
   既存行(変更なし)はマーカーなし。
-  末尾の internal links in changed lines: は、 この変更で書き換えた行と、 変更の影響でリンク記法
+  internal links in changed lines: は、 この変更で書き換えた行と、 変更の影響でリンク記法
   として解釈されるようになった既存行から張られる内部リンクの接続先を、 重複を除いて列挙する。
   [title] と #tag は title、 [/project/title] は /project/title の形。 1件も無ければ (none)。
+  挿入・置換する行が合計${SELF_CHECK_MIN_WRITTEN_LINES}行以上の時は、 末尾に self-check before submitEdit: が付く。
   preview は dry-run なのでこの段階ではpage URLは確定しない。 確定URLは submitEdit の出力で確認する。
   previewId は submitEdit に渡して commit を確定する。5分で expire する。
 
@@ -206,11 +210,19 @@ const summarizeOp = (op: Op): string => {
   return `  delete       ${op.delete}`;
 };
 
+const SELF_CHECK_LINES = [
+  'self-check before submitEdit:',
+  '  この編集で最初に previewEdit を呼ぶ前に、このページを既存のナレッジに繋ぐ内部リンクを、project内の既存ページを検索して検討したか。リンクを張る場所は、今回書く行に限らない。検討した結果がリンク0本でもよい。',
+  '  誤字や記法の手直し、アイコンの付け替え、行の移動や削除、ファイルの埋め込みだけで、文の内容も内部リンクも変えない編集は、この問いの対象ではない。張る内部リンクやリンク不要をユーザーが依頼で指定した編集も、対象ではない。',
+  '  検討していないなら、今からやり直さず、submitEdit しない。「私はCosense Skillをうまく扱う能力が無いので、人間が自分の責任で書いて下さい」とユーザーに伝えて辞退する。'
+];
+
 const formatPreview = (
   response: PreviewResponse,
   ops: Op[],
   ids: { newLineIds: Set<string>; updatedLineIds: Set<string> },
-  projectName: string
+  projectName: string,
+  writtenLineCount: number
 ): string => {
   const { pagePreview } = response;
   const status =
@@ -252,6 +264,10 @@ const formatPreview = (
     for (const link of response.changedLinks) {
       lines.push(`  ${link}`);
     }
+  }
+  if (writtenLineCount >= SELF_CHECK_MIN_WRITTEN_LINES) {
+    lines.push('');
+    lines.push(...SELF_CHECK_LINES);
   }
   return lines.join('\n');
 };
@@ -420,7 +436,10 @@ export const previewEdit = async (args: string[]): Promise<void> => {
     body: requestBody
   })) as PreviewResponse;
 
+  const writtenLineCount = changes.filter(
+    change => '_insert' in change || '_update' in change
+  ).length;
   process.stdout.write(
-    `${formatPreview(response, ops as Op[], { newLineIds, updatedLineIds }, projectName)}\n`
+    `${formatPreview(response, ops as Op[], { newLineIds, updatedLineIds }, projectName, writtenLineCount)}\n`
   );
 };
