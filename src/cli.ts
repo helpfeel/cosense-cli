@@ -143,8 +143,11 @@ const packageJsonPath = join(
   '..',
   'package.json'
 );
-const { version } = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as {
+const { version, homepage } = JSON.parse(
+  readFileSync(packageJsonPath, 'utf8')
+) as {
   version: string;
+  homepage: string;
 };
 
 const commands: Record<string, CommandSpec> = {
@@ -276,10 +279,22 @@ const commands: Record<string, CommandSpec> = {
   }
 };
 
+// CLIだけを渡されたAIは、Skillがある事を知らない。どのhelpから読み始めても届くよう、全てのhelpに同じ文を置く
+const SKILL_GUIDANCE = `このCLIを使う前に、Agent Skill「cosense」を読み込む。Skillが無ければ、 ${homepage} からインストールする`;
+
+// 1行目の「コマンド名 - 概要」の下に、空行で挟んで差し込む
+const withSkillGuidance = (help: string): string => {
+  const [title, ...rest] = help.split('\n');
+  const body = rest[0] === '' ? rest.slice(1) : rest;
+  return [title, '', SKILL_GUIDANCE, '', ...body].join('\n');
+};
+
 const renderTopLevelHelp = (): string => {
   const nameWidth = Math.max(...Object.keys(commands).map(n => n.length));
   const lines = [
     `cosense v${version} - Cosenseのページを読み・調べ・編集するAgent Skillのハーネス`,
+    '',
+    SKILL_GUIDANCE,
     '',
     'Usage:',
     '  cosense <command> [args...]',
@@ -322,7 +337,7 @@ if (!spec) {
 const separatorIndex = spec.acceptsSeparator ? rest.indexOf('--') : -1;
 const helpArgs = separatorIndex === -1 ? rest : rest.slice(0, separatorIndex);
 if (helpArgs.includes('--help')) {
-  process.stdout.write(`${spec.help}\n`);
+  process.stdout.write(`${withSkillGuidance(spec.help)}\n`);
   process.exit(0);
 }
 
