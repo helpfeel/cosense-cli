@@ -18,6 +18,15 @@ Claude Codeを起動し、インストールコマンドを実行する
 
 Claude CodeはSkillの自動更新が設定可能です。 `/plugins` からMarketplaceを選択し、有効化してください。
 
+手動で更新する時は、ターミナルで次のコマンドを実行します。
+
+```
+claude plugin marketplace update cosense-cli
+claude plugin update cosense-cli@cosense-cli
+```
+
+更新は、Claude Codeを起動し直すと反映されます。
+
 ### for Codex
 
 Codexに入らず、ターミナルでインストールコマンドを実行する
@@ -40,6 +49,8 @@ SkillはこのCLIをハーネスとして使います。Skillの実行に必要�
 npm install -g @helpfeel/cosense-cli
 cosense --help
 ```
+
+CLIはhelpを表示する時に、npmに新しいversionが公開されていないか確認し、公開されていればhelpの中で知らせます。確認できた結果は1日使い回します。更新する時は、もう一度 `npm install -g @helpfeel/cosense-cli` を実行します。
 
 ## 開発
 

@@ -70,11 +70,18 @@ Cosenseは複数のページ同士をリンクさせ、複雑な情報をナレ�
 - ユーザーから「Cosenseにログインして」と明示的に指示された時
 - CLIが失敗し、エラー文が `cosense login` を案内している時
 
+### CLIが新しいversionの公開を知らせた時
+
+helpの先頭に、新しいversionが公開されているという案内が出る事がある。
+
+- 今の作業は止めずに最後まで進め、回答の最後で、案内にある更新の方法をユーザーに伝える
+- 更新はユーザーに任せる。自分では実行しない
+
 ### CLIの挙動が想定と違う時
 
-同じ操作をやり直す前に、[version-mismatch.md](version-mismatch.md) を読む。CLIのversionとhelpを確かめて、CLIとSkillのずれを見分ける手順が書いてある。
+同じ操作をやり直す前に、[version-mismatch.md](version-mismatch.md) を読む。CLIとSkillのどちらかが古い事が原因かを見分ける手順が書いてある。
 
-- `unknown command` / `unknown option` エラー
+- `invalid command` / `Unknown option` エラー
 - 戻り値JSONの構造が手順書と違う
 - `--help` の出力に手順書で参照しているコマンドが無い
 

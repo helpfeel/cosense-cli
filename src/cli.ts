@@ -129,6 +129,7 @@ import {
   searchVectorSummary
 } from './commands/searchVector.ts';
 import { whoami, whoamiHelp, whoamiSummary } from './commands/whoami.ts';
+import { resolveUpdateNotice } from './lib/updateNotice.ts';
 
 interface CommandSpec {
   handler: (args: string[]) => Promise<void>;
@@ -143,9 +144,10 @@ const packageJsonPath = join(
   '..',
   'package.json'
 );
-const { version, homepage } = JSON.parse(
+const { name, version, homepage } = JSON.parse(
   readFileSync(packageJsonPath, 'utf8')
 ) as {
+  name: string;
   version: string;
   homepage: string;
 };
@@ -282,18 +284,29 @@ const commands: Record<string, CommandSpec> = {
 // CLIだけを渡されたAIは、Skillがある事を知らない。どのhelpから読み始めても届くよう、全てのhelpに同じ文を置く
 const SKILL_GUIDANCE = `このCLIを使う前に、Agent Skill「cosense」を読み込む。Skillが無ければ、 ${homepage} からインストールする`;
 
+const VERSION_LINE = `cosense v${version}`;
+
 // 1行目の「コマンド名 - 概要」の下に、空行で挟んで差し込む
-const withSkillGuidance = (help: string): string => {
+const withGuidance = (help: string, notice: string | undefined): string => {
   const [title, ...rest] = help.split('\n');
   const body = rest[0] === '' ? rest.slice(1) : rest;
-  return [title, '', SKILL_GUIDANCE, '', ...body].join('\n');
+  return [
+    title,
+    '',
+    VERSION_LINE,
+    ...(notice ? [notice] : []),
+    SKILL_GUIDANCE,
+    '',
+    ...body
+  ].join('\n');
 };
 
-const renderTopLevelHelp = (): string => {
+const renderTopLevelHelp = (notice: string | undefined): string => {
   const nameWidth = Math.max(...Object.keys(commands).map(n => n.length));
   const lines = [
-    `cosense v${version} - Cosenseのページを読み・調べ・編集するAgent Skillのハーネス`,
+    `${VERSION_LINE} - Cosenseのページを読み・調べ・編集するAgent Skillのハーネス`,
     '',
+    ...(notice ? [notice] : []),
     SKILL_GUIDANCE,
     '',
     'Usage:',
@@ -313,12 +326,13 @@ const renderTopLevelHelp = (): string => {
 const [, , command, ...rest] = process.argv;
 
 if (command === '--help') {
-  process.stdout.write(`${renderTopLevelHelp()}\n`);
+  const notice = await resolveUpdateNotice({ name, version, homepage });
+  process.stdout.write(`${renderTopLevelHelp(notice)}\n`);
   process.exit(0);
 }
 
 if (command === '--version') {
-  process.stdout.write(`cosense v${version}\n`);
+  process.stdout.write(`${VERSION_LINE}\n`);
   process.exit(0);
 }
 
@@ -337,7 +351,8 @@ if (!spec) {
 const separatorIndex = spec.acceptsSeparator ? rest.indexOf('--') : -1;
 const helpArgs = separatorIndex === -1 ? rest : rest.slice(0, separatorIndex);
 if (helpArgs.includes('--help')) {
-  process.stdout.write(`${withSkillGuidance(spec.help)}\n`);
+  const notice = await resolveUpdateNotice({ name, version, homepage });
+  process.stdout.write(`${withGuidance(spec.help, notice)}\n`);
   process.exit(0);
 }
 
