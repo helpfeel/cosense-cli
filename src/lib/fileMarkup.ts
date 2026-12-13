@@ -2,22 +2,74 @@ import { isEquivalentOrigin } from './parseUrl.ts';
 import { requestJson } from './request.ts';
 import type { Credential } from './settings.ts';
 
-// 本文中のGCSアップロードファイルURL。末尾の (?![^\s[\]]) 境界で、直後に空白・bracket・
-// 行末以外（?・#・余分なpath等）が続くURLは弾き、clean URLだけをマッチする。query/hash
-// 付き等はマッチせず本文にそのまま残る。拡張子は .tar.gz 等の多重ドットも丸ごと取る
-const FILE_URL_PATTERN =
-  /https?:\/\/[^\s[\]]+\/files\/([0-9a-f]{24})(?:\.[A-Za-z0-9]+)*(?![^\s[\]])/g;
+// 本文中のURLは、空白とbracketで区切った塊の末尾で終わる物だけを拾う
+const CHUNK_PATTERN = /[^\s[\]]+/g;
 
-// Gyazo URLの変種（i.gyazo.com/<hash>.<ext>、/raw付き、t.gyazo.com/teams/<team>/<hash>）
-// もまとめてマッチし、hashでoEmbedを引く。FILE_URL_PATTERNと同じ末尾境界でquery/hash付きは残す
+// GCSアップロードファイルURL。塊の、最初の http(s):// から末尾までが、/files/<fileId> か、それに拡張子が付いた形で終わる時だけ拾う。queryやfragmentが /files/<fileId> で終わる塊も、query・fragmentごと拾う。拡張子は .tar.gz 等の多重ドットも丸ごと取る
+const SCHEME_PATTERN = /https?:\/\//;
+const FILES_PATH = '/files/';
+const FILE_ID_WITH_EXTENSIONS_PATTERN = /^([0-9a-f]{24})(?:\.[A-Za-z0-9]+)*$/;
+
+// Gyazo URLの変種（i.gyazo.com/<hash>.<ext>、/raw付き、t.gyazo.com/teams/<team>/<hash>）もまとめて拾い、hashでoEmbedを引く
+const GYAZO_HOST = 'gyazo.com/';
 const GYAZO_URL_PATTERN =
-  /https?:\/\/(?:[a-z0-9-]+\.)?gyazo\.com\/(?:teams\/[^\s/[\]]+\/)?([0-9a-f]{32})(?:\/raw|\.[A-Za-z0-9]+)?(?![^\s[\]])/g;
+  /https?:\/\/(?:[a-z0-9-]+\.)?gyazo\.com\/(?:teams\/[^\s/[\]]+\/)?([0-9a-f]{32})(?:\/raw|\.[A-Za-z0-9]+)?$/;
 
-// 本文の行を1回のスキャンで両方置換するための結合パターン
-const EMBED_URL_PATTERN = new RegExp(
-  `${FILE_URL_PATTERN.source}|${GYAZO_URL_PATTERN.source}`,
-  'g'
-);
+interface ChunkMatch {
+  kind: 'file' | 'gyazo';
+  // URLの、塊の中での開始位置。URLは塊の末尾まで続く
+  offset: number;
+  // fileIdかGyazoのhash
+  id: string;
+}
+
+interface EmbedUrl {
+  kind: ChunkMatch['kind'];
+  url: string;
+  id: string;
+  index: number;
+}
+
+const matchFileUrl = (chunk: string): ChunkMatch | undefined => {
+  const filesAt = chunk.lastIndexOf(FILES_PATH);
+  if (filesAt === -1) return undefined;
+  const fileId = FILE_ID_WITH_EXTENSIONS_PATTERN.exec(
+    chunk.slice(filesAt + FILES_PATH.length)
+  )?.[1];
+  if (!fileId) return undefined;
+  const scheme = SCHEME_PATTERN.exec(chunk);
+  // schemeと /files/ の間には、1文字以上が要る
+  if (!scheme || scheme.index + scheme[0].length >= filesAt) return undefined;
+  return { kind: 'file', offset: scheme.index, id: fileId };
+};
+
+const matchGyazoUrl = (chunk: string): ChunkMatch | undefined => {
+  const m = GYAZO_URL_PATTERN.exec(chunk);
+  if (!m) return undefined;
+  return { kind: 'gyazo', offset: m.index, id: m[1] as string };
+};
+
+// 行の長さに比例する時間で探す。`https?:\/\/[^\s[\]]+` の後ろに続きのpatternを置き、行の中を探す正規表現は、一致しない塊の中の http:// の出現ごとに塊の末尾まで進んで戻り、行の長さの2乗の時間を使う(ReDoS)
+function* findEmbedUrls(line: string): Generator<EmbedUrl> {
+  const hasFile = line.includes(FILES_PATH);
+  const hasGyazo = line.includes(GYAZO_HOST);
+  // どちらも含まない行では、塊ごとに一致の結果を作る費用を払わない
+  if (!hasFile && !hasGyazo) return;
+  for (const chunk of line.matchAll(CHUNK_PATTERN)) {
+    const text = chunk[0];
+    // 1つの塊が、ファイルのURLとGyazoのURLの両方で終わる事は無い。塊の末尾の形が違う
+    const match =
+      (hasFile ? matchFileUrl(text) : undefined) ??
+      (hasGyazo ? matchGyazoUrl(text) : undefined);
+    if (!match) continue;
+    yield {
+      kind: match.kind,
+      url: text.slice(match.offset),
+      id: match.id,
+      index: chunk.index + match.offset
+    };
+  }
+}
 
 interface FileInfo {
   contentType?: string;
@@ -87,16 +139,16 @@ const renderGyazoTag = (
 };
 
 const collectMatches = (
-  lines: string[],
-  pattern: RegExp
-): Map<string, string> => {
-  const found = new Map<string, string>();
+  lines: string[]
+): { files: Map<string, string>; gyazos: Map<string, string> } => {
+  const files = new Map<string, string>();
+  const gyazos = new Map<string, string>();
   for (const line of lines) {
-    for (const m of line.matchAll(pattern)) {
-      found.set(m[0], m[1] as string);
+    for (const { kind, url, id } of findEmbedUrls(line)) {
+      (kind === 'file' ? files : gyazos).set(url, id);
     }
   }
-  return found;
+  return { files, gyazos };
 };
 
 export const fetchFileMarkups = async (
@@ -104,8 +156,7 @@ export const fetchFileMarkups = async (
   pageOrigin: string,
   pageCredential: Credential | undefined
 ): Promise<Map<string, string>> => {
-  const files = collectMatches(lines, FILE_URL_PATTERN);
-  const gyazos = collectMatches(lines, GYAZO_URL_PATTERN);
+  const { files, gyazos } = collectMatches(lines);
   const markups = new Map<string, string>();
 
   // ページと同一視できるoriginのアップロードファイルだけタグ展開する。cross-originのURLに
@@ -153,11 +204,11 @@ export const applyFileMarkup = (
   if (markups.size === 0) return line;
   let out = '';
   let cursor = 0;
-  for (const m of line.matchAll(EMBED_URL_PATTERN)) {
-    const markup = markups.get(m[0]);
+  for (const { url, index } of findEmbedUrls(line)) {
+    const markup = markups.get(url);
     if (!markup) continue;
-    let start = m.index;
-    let end = start + m[0].length;
+    let start = index;
+    let end = start + url.length;
     // 画像記法 [url] や強調 [[url]] はbracketごとタグに置き換える
     while (line[start - 1] === '[' && line[end] === ']') {
       start -= 1;
