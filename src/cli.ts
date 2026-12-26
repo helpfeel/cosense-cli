@@ -109,6 +109,11 @@ import {
   uploadFileSummary
 } from './commands/uploadFile.ts';
 import {
+  duplicateFilesBetweenProject,
+  duplicateFilesBetweenProjectHelp,
+  duplicateFilesBetweenProjectSummary
+} from './commands/duplicateFilesBetweenProject.ts';
+import {
   search1hopLinks,
   search1hopLinksHelp,
   search1hopLinksSummary
@@ -205,6 +210,11 @@ const commands: Record<string, CommandSpec> = {
     handler: uploadFile,
     summary: uploadFileSummary,
     help: uploadFileHelp
+  },
+  duplicateFilesBetweenProject: {
+    handler: duplicateFilesBetweenProject,
+    summary: duplicateFilesBetweenProjectSummary,
+    help: duplicateFilesBetweenProjectHelp
   },
   deleteFile: {
     handler: deleteFile,

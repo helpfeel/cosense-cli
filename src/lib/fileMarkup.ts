@@ -72,6 +72,7 @@ function* findEmbedUrls(line: string): Generator<EmbedUrl> {
 }
 
 interface FileInfo {
+  projectName?: string;
   contentType?: string;
   originalname?: string;
   size?: number;
@@ -96,10 +97,21 @@ const DESCRIPTION_MAX_CHARS = 2000;
 const escapeAttr = (value: string): string =>
   value.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n');
 
-const renderFileTag = (url: string, info: FileInfo): string => {
+const renderFileTag = (
+  url: string,
+  info: FileInfo,
+  pageProjectName: string
+): string => {
   const attrs: string[] = [];
   if (info.contentType) attrs.push(`type="${escapeAttr(info.contentType)}"`);
   attrs.push(`url="${escapeAttr(url)}"`);
+  // project名は大文字小文字を区別しない
+  if (
+    info.projectName &&
+    info.projectName.toLowerCase() !== pageProjectName.toLowerCase()
+  ) {
+    attrs.push(`project="${escapeAttr(info.projectName)}"`);
+  }
   if (info.originalname) {
     attrs.push(`originalname="${escapeAttr(info.originalname)}"`);
   }
@@ -154,6 +166,7 @@ const collectMatches = (
 export const fetchFileMarkups = async (
   lines: string[],
   pageOrigin: string,
+  pageProjectName: string,
   pageCredential: Credential | undefined
 ): Promise<Map<string, string>> => {
   const { files, gyazos } = collectMatches(lines);
@@ -169,7 +182,7 @@ export const fetchFileMarkups = async (
       const info = (await requestJson(`${pageOrigin}/api/gcs/${fileId}/info`, {
         credential: pageCredential
       })) as FileInfo;
-      markups.set(url, renderFileTag(url, info));
+      markups.set(url, renderFileTag(url, info, pageProjectName));
     } catch {}
   });
 

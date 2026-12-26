@@ -76,6 +76,8 @@ Usage:
     は、囲むbracketごと1行の <cosense:file> タグに展開する。
       type          string?  ファイルのContent-Type
       url           string   元のファイルURL
+      project       string?  ファイルが属するproject名。このページとは別のprojectに属する
+                             ファイルにだけ付く
       originalname  string?  アップロード時のファイル名
       size          number?  ファイルのbyte数
       description   string?  ファイルから抽出されたテキスト（画像のOCR、PDFの本文等）。
@@ -399,6 +401,7 @@ export const browsePage = async (args: string[]): Promise<void> => {
   const fileMarkups = await fetchFileMarkups(
     (page.lines ?? []).map(line => line.text ?? ''),
     origin,
+    projectName,
     credential
   );
 
