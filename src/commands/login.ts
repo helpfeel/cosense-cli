@@ -130,7 +130,7 @@ const promptProject = (origin: string, projectName: string): void => {
       `または、Service Account を発行する（あなたが Business Project の管理者である場合）:`,
       `  1. ${origin}/${projectName} の Project Settings から Service Accounts ページを開く`,
       `  2. "Purpose of using API" に任意の内容を入力して Add`,
-      `  3. 登録された Service Account の "Show Access Key" → Copy`,
+      `  3. その場で一度だけ表示される Service Account の access key を Copy`,
       ``,
       `発行した PAT または Service Account を以下に貼り付けて Enter`,
       `（入力は * でマスクされる。Service Account は cs_ で始まる）:`,
