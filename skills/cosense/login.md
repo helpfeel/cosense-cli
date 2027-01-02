@@ -1,12 +1,12 @@
 # Cosenseにログインする手順書
 
-まずCLIコマンドの仕様を `cosense login --help` で確認する。
+まず `cosense login --help` の出力を最後まで読む。
 
 ## 手順
 
 Agent自身は `cosense login` を実行しない。ユーザーに以下を依頼する:
 
-1. `cosense login --help` の Usage に従って、別のターミナルウィンドウで `cosense login` を実行する
+1. `cosense login --help` に従って、別のターミナルウィンドウで `cosense login` を実行する
 2. 表示されたURL・手順に従ってトークンを発行する
 3. ターミナルに戻ってトークンを貼り付け、Enterで確定する
 4. 完了をAgentに伝える

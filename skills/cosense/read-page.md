@@ -1,7 +1,7 @@
 # Cosenseのページを読む手順書
 
 CLI コマンド一覧は [SKILL.md](SKILL.md) を参照する。
-各コマンドの詳細仕様（引数・戻り値スキーマ・例）は、初めて使う前に必ず `cosense <command> --help` で確認する。
+各コマンドを初めて使う時は、`cosense <command> --help` の出力を最後まで読んでから、引数とoptionを決める。`head` 等で切らない。helpの表示と、そのコマンドの実行を、1回のツール呼び出しにまとめない。この手順書は、引数・option・戻り値を網羅していない。
 
 ## 起点ページを決める
 
@@ -138,11 +138,13 @@ CLI コマンド一覧は [SKILL.md](SKILL.md) を参照する。
 
 共同編集中は、控えておいた pageId と commitId を `browsePageChanges` に渡すと、最後に読んだ後に共同編集者が何を変えたかを辿れる。pageId と commitId は、`browsePage` 出力ではこの名前で、`readPage` の JSON では top-level の `id` / `commitId` として得られる。
 
+`browsePageChanges` を初めて使う時は、`cosense browsePageChanges --help` の出力を最後まで読んでから、引数とoptionを決める。helpの表示と、そのコマンドの実行を、1回のツール呼び出しにまとめない。
+
 ### ページを見失ったら、リネームを疑う
 
 さっきまで読めていたページが急に 404 や「(このページはまだ作成されていません)」になることがある。タイトルはURLになるため、共同編集者がタイトルを変更すると旧タイトルでは読めなくなるからだ。
 
-このときは控えておいた pageId と commitId で `browsePageChanges <projectUrl> <pageId> --since <commitId>` を使う。タイトルが変わっても pageId は不変なので、リネームされても変更を辿れる。各コマンドの引数は `cosense browsePageChanges --help` で確認する。
+このときは控えておいた pageId と commitId で `browsePageChanges <projectUrl> <pageId> --since <commitId>` を使う。タイトルが変わっても pageId は不変なので、リネームされても変更を辿れる。
 
 ### browsePageChanges 出力の読み方
 

@@ -1,7 +1,7 @@
 # Cosenseにファイルをアップロードする手順書
 
 CLI コマンドの仕様や実行形式は [SKILL.md](SKILL.md) を参照する。
-各コマンドの正確な引数・出力フォーマットは `cosense uploadFile --help` を見る。
+`uploadFile` を初めて使う時は、`cosense uploadFile --help` の出力を最後まで読んでから、引数とoptionを決める。`head` 等で切らない。helpの表示と、そのコマンドの実行を、1回のツール呼び出しにまとめない。この手順書は、引数・option・戻り値を網羅していない。
 
 ## ワークフロー
 

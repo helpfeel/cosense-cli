@@ -1,7 +1,7 @@
 # Cosenseのページを編集する手順書
 
 CLI コマンドの仕様や実行形式は [SKILL.md](SKILL.md) を参照する。
-各コマンドの正確な引数・入力形式・出力フォーマットは `cosense <command> --help` を見る。
+各コマンドを初めて使う時は、`cosense <command> --help` の出力を最後まで読んでから、引数とoptionを決める。`head` 等で切らない。helpの表示と、そのコマンドの実行を、1回のツール呼び出しにまとめない。この手順書は、引数・option・戻り値を網羅していない。
 
 ## ワークフロー
 
@@ -116,7 +116,7 @@ CLI コマンドの仕様や実行形式は [SKILL.md](SKILL.md) を参照する
 - 既存ページ: `previewEdit <projectUrl> <pageId>` (stdin = ops JSON)
 - 新規ページ: `previewEdit --new <projectUrl>` (stdin = プレーンテキスト本文。 1行目がページタイトル)
 
-入力形式・出力フォーマットは `cosense previewEdit --help` を参照。
+入力形式・出力フォーマットは `cosense previewEdit --help` にある。初めて使う時は、出力を最後まで読む。
 
 ops の組み立てwisdom:
 
